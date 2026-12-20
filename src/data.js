@@ -1,5 +1,6 @@
 // કંકોત્રી ની વિગત, થીમ અને પેજ ની રચના
 import { ART_THEMES, artPages } from './art'
+import { mahalPages } from './mahal'
 
 export const FONTS = ['Noto Serif Gujarati', 'Rasa', 'Farsan', 'Kumar One', 'Shrikhand', 'Baloo Bhai 2', 'Anek Gujarati', 'Hind Vadodara']
 
@@ -86,6 +87,8 @@ export const THEMES = {
 
 for (const [id, t] of Object.entries(ART_THEMES)) THEMES[id] = { ...t, art: true, get pages() { return artPages(id) } }
 
+THEMES.mahal = { label: 'રાજમહેલ (layer animation)', title: 'Shrikhand', body: 'Noto Serif Gujarati', particles: 'petals', parts: true, get pages() { return mahalPages() } }
+
 // પોતાના photo થી બનાવેલી થીમ
 export function registerTheme(t) {
   const look = { area: { x: 150, y: 420, w: 780, h: 1150 }, ink: '#3c2a20', head: '#7a1f35', name: '#a8324f', ganesh: 'red' }
@@ -111,6 +114,7 @@ export function variant(project, page) {
   v.area = { x: v.area.x + side, w: v.area.w - side * 2, y: v.area.y + top, h: v.area.h - top - bottom }
   if (st.hideGanesh) v.hideGanesh = true
   if (st.ganeshAsset) v.ganeshAsset = st.ganeshAsset
+  if (v.parts) { v.own = st.parts || {}; v.couple = st.couple }
   return v
 }
 

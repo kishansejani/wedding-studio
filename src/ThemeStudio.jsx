@@ -63,6 +63,19 @@ export default function ThemeStudio({ p, update, page, onClose, onUpload }) {
             <b>Design ના રંગ</b>
             <div className="colors">{PALETTE_NAMES.map(([k, l]) => color(l, pal[k], x => style({ palette: { ...st.palette, [k]: x } })))}</div>
           </div>}
+          {theme.parts && <div className="group">
+            <b>રાજમહેલ ના ભાગ (પોતાના PNG મૂકો)</b>
+            <p className="hint">પારદર્શક PNG મૂકશો તો દોરેલા ભાગ ની જગ્યાએ આવશે અને એ જ animation થશે. ફક્ત પોતાના કે વાપરવાની છૂટ વાળા ચિત્ર વાપરો.</p>
+            {[['couple', 'વર-કન્યા નો photo'], ['sky', 'પાછળ નું આકાશ'], ['top', 'ઉપર ની કમાન'], ['bottom', 'નીચે નો મહેલ'], ['left', 'ડાબી બાજુ નું ઝાડ'], ['right', 'જમણી બાજુ નું ઝાડ']].map(([slot, label]) => {
+              const put = id => style(slot === 'couple' ? { couple: id } : { parts: { ...st.parts, [slot]: id } })
+              const has = slot === 'couple' ? st.couple : st.parts?.[slot]
+              return (
+                <div className="item" key={slot}>
+                  <label className="btn" style={{ flex: 1 }}>{has ? '✓ ' : ''}{label}<input type="file" accept="image/*" hidden onChange={e => { onUpload(e.target.files[0], put); e.target.value = '' }} /></label>
+                  {has && <button title="કાઢો" onClick={() => put(undefined)}>×</button>}
+                </div>)
+            })}
+          </div>}
           <div className="group">
             <b>આ પેજ ની design</b>
             <div className="thumbs">

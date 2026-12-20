@@ -210,6 +210,72 @@ async function extraItem(e, v, fonts) {
   }
 }
 
+const pieces = new Map()
+async function piece(id, slot, mirror) {
+  const key = id + slot + mirror
+  if (!pieces.has(key)) {
+    const img = await loadImage((await getAsset(id))?.url)
+    const c = document.createElement('canvas')
+    c.width = W
+    c.height = H
+    const x = c.getContext('2d')
+    if (slot === 'sky') { const k = Math.max(W / img.width, H / img.height); x.drawImage(img, (W - img.width * k) / 2, (H - img.height * k) / 2, img.width * k, img.height * k) }
+    else if (slot === 'top') x.drawImage(img, 0, 0, W, img.height * W / img.width)
+    else if (slot === 'bottom') x.drawImage(img, 0, H - img.height * W / img.width, W, img.height * W / img.width)
+    else {
+      const h = Math.min(1100, img.height), w = img.width * h / img.height
+      const k = Math.min(1, 380 / w)
+      if (slot === 'right' && mirror) { x.translate(W, 0); x.scale(-1, 1) }
+      x.drawImage(img, slot === 'left' || mirror ? 0 : W - w * k, H - 80 - h * k, w * k, h * k)
+    }
+    pieces.set(key, c)
+  }
+  return pieces.get(key)
+}
+
+// couple: પારદર્શક PNG હોય તો જેમ છે તેમ, નહીંતર કમાન આકાર માં
+async function coupleItem(id) {
+  const asset = await getAsset(id)
+  if (!asset) return null
+  const img = await loadImage(asset.url)
+  const probe = document.createElement('canvas')
+  probe.width = probe.height = 1
+  const pc = probe.getContext('2d')
+  pc.drawImage(img, 0, 0, 1, 1, 0, 0, 1, 1)
+  const cut = pc.getImageData(0, 0, 1, 1).data[3] < 20
+  const h = cut ? 640 : 560
+  const w = Math.min(cut ? 700 : 420, img.width * h / img.height)
+  const x = (W - w) / 2, y = H - h - (cut ? 40 : 90)
+  return {
+    key: 'couple', x, y, w, h, late: true,
+    draw: ctx => {
+      ctx.save()
+      if (!cut) { ctx.beginPath(); ctx.moveTo(x, y + h); ctx.lineTo(x, y + w / 2); ctx.arc(W / 2, y + w / 2, w / 2, Math.PI, 0); ctx.lineTo(x + w, y + h); ctx.closePath(); ctx.clip() }
+      const k = Math.max(w / img.width, h / img.height)
+      ctx.drawImage(img, W / 2 - img.width * k / 2, y + (h - img.height * k) / 2, img.width * k, img.height * k)
+      ctx.restore()
+      if (!cut) { ctx.strokeStyle = '#d4a23c'; ctx.lineWidth = 8; ctx.beginPath(); ctx.moveTo(x, y + h); ctx.lineTo(x, y + w / 2); ctx.arc(W / 2, y + w / 2, w / 2, Math.PI, 0); ctx.lineTo(x + w, y + h); ctx.closePath(); ctx.stroke() }
+    },
+  }
+}
+
+// વર-કન્યા ના પહેલા અક્ષર નું ચક્ર
+function monogram(project, v) {
+  const first = s => [...new Intl.Segmenter('gu', { granularity: 'grapheme' }).segment(String(s).trim())][0]?.segment || ''
+  const text = `${first(project.data.groom)} ♥ ${first(project.data.bride)}`
+  const cx = W / 2, cy = 1270, r = 88
+  return {
+    key: 'monogram', x: cx - r, y: cy - r, w: r * 2, h: r * 2,
+    draw: ctx => {
+      ctx.fillStyle = 'rgba(255,250,240,.92)'
+      ctx.beginPath(); ctx.arc(cx, cy, r, 0, Math.PI * 2); ctx.fill()
+      ctx.strokeStyle = '#c8992e'; ctx.lineWidth = 6; ctx.stroke()
+      ctx.lineWidth = 2; ctx.beginPath(); ctx.arc(cx, cy, r - 12, 0, Math.PI * 2); ctx.stroke()
+      textPart(ctx, text, cx, cy + 4, fontStr(700, 54, project.fonts.title), v.name)
+    },
+  }
+}
+
 // એક પેજ તૈયાર કરે: background + દરેક વસ્તુ ની જગ્યા
 export async function preparePage(project, page, guest) {
   await loadFonts()
@@ -218,7 +284,17 @@ export async function preparePage(project, page, guest) {
   const layers = custom.bg
     ? [await background(custom.bg, true)]
     : await Promise.all((v.layers || [v.bg]).map(src => background(src, v.asset)))
+  // પોતાના PNG ભાગ: દોરેલા ભાગ ની જગ્યાએ
+  if (v.parts && !custom.bg) {
+    const own = v.own || {}
+    const slots = ['sky', 'top', 'left', 'right', 'bottom']
+    for (let i = 0; i < slots.length; i++) {
+      const id = own[slots[i]] || (slots[i] === 'right' ? own.left : null)
+      if (id) layers[i] = await piece(id, slots[i], !own.right)
+    }
+  }
   const ganeshImg = await loadImage(v.ganeshAsset ? (await getAsset(v.ganeshAsset))?.url || `/themes/ganesh-${v.ganesh}.svg` : `/themes/ganesh-${v.ganesh}.svg`)
+  if (v.parts && page.kind === 'cover') v.area = { ...v.area, h: Math.min(v.area.h, 880) }
   const overs = custom.blocks || {}
   let blocks = blocksFor(page, project, guest).filter(b => !overs[b.key]?.hidden)
   if (v.hideGanesh) blocks = blocks.filter(b => b.key !== 'ganesh')
@@ -245,11 +321,15 @@ export async function preparePage(project, page, guest) {
     const fancy = b.type === 'ganesh' || ['title', 'name'].includes(b.role)
     return { key: b.key, fancy, block: b, x: cx - l.w / 2, y: top, w: l.w, h: l.h, draw: ctx => l.draw(ctx, cx, top) }
   })
+  if (v.parts && !custom.bg && ['cover', 'aangan'].includes(page.kind)) {
+    if (v.couple) { const it = await coupleItem(v.couple); if (it) items.push(it) }
+    else if (page.kind === 'cover') items.push(monogram(project, v))
+  }
   for (const e of custom.extra || []) {
     const it = await extraItem(e, v, project.fonts)
     if (it) items.push(it)
   }
-  return { layers, items, ganeshImg, names: `${project.data.groom} સંગ ${project.data.bride}`, titleFont: project.fonts.title }
+  return { layers, parts: !!v.parts && !custom.bg, items, ganeshImg, names: `${project.data.groom} સંગ ${project.data.bride}`, titleFont: project.fonts.title }
 }
 
 export async function prepareAll(project, guest) {
@@ -307,9 +387,22 @@ function shine(ctx, it, q) {
   ctx.drawImage(shineCanvas, 0, top)
 }
 
-function pageFrame(ctx, p, t, anim) {
+// ભાગ ગોઠવાય: કમાન ઉપર થી, તાડ બાજુ થી, મહેલ નીચે થી. out = પાછા જવા નું (0..1)
+function assemble(ctx, p, t, anim, out) {
   const prog = Math.min(1, t / anim.seconds)
-  if (p.layers.length === 3) {
+  const [sky, top, left, right, bottom] = p.layers
+  const here = delay => ease((t - delay) / 1.3) * (1 - smooth(out))
+  zoomed(ctx, sky, 1.04 + .08 * prog, H * .5)
+  zoomed(ctx, bottom, 1 + .035 * prog, H, 640 * (1 - here(.1)))
+  ctx.drawImage(left, -430 * (1 - here(.35)), 0)
+  ctx.drawImage(right, 430 * (1 - here(.35)), 0)
+  zoomed(ctx, top, 1 + .025 * prog, 0, -720 * (1 - here(0)))
+}
+
+function pageFrame(ctx, p, t, anim, out = 0) {
+  const prog = Math.min(1, t / anim.seconds)
+  if (p.parts) assemble(ctx, p, t, anim, out)
+  else if (p.layers.length === 3) {
     const [back, mid, front] = p.layers
     zoomed(ctx, back, 1 + .05 * prog, H * .45)
     zoomed(ctx, mid, 1.01 + .06 * prog, H, 190 * (1 - ease(t / 2.4)))
@@ -320,7 +413,7 @@ function pageFrame(ctx, p, t, anim) {
   const n = p.items.length
   const step = Math.min(.55, (anim.seconds - 3.4) / Math.max(1, n - 1))
   p.items.forEach((it, i) => {
-    const start = .6 + i * step
+    const start = (p.parts ? .9 : .6) + i * step + (it.late ? .5 : 0)
     const k = ease((t - start) / 1)
     if (k <= 0) return
     const cx = it.x + it.w / 2, cy = it.y + it.h / 2
@@ -330,7 +423,7 @@ function pageFrame(ctx, p, t, anim) {
       ctx.rect(it.x - 30, it.y - 30, (it.w + 60) * k, it.h + 60)
       ctx.clip()
     } else {
-      ctx.globalAlpha = k
+      ctx.globalAlpha = k * (1 - Math.min(1, out * 1.6))
       ctx.translate(cx, cy)
       if (anim.text === 'rise') ctx.translate(0, 46 * (1 - k))
       if (anim.text === 'pop') ctx.scale(.6 + .4 * k, .6 + .4 * k)
@@ -359,6 +452,12 @@ function scene(ctx, pages, t, anim) {
   const span = anim.seconds - FADE
   const i = Math.min(pages.length - 1, Math.max(0, Math.floor(t / span)))
   const local = t - i * span
+  // આકાશ એ જ રહે: જૂના ભાગ બહાર જાય, પછી નવા ગોઠવાય
+  if (pages[i].parts && anim.transition === 'mix') {
+    const leave = .7
+    if (i > 0 && local < leave) return pageFrame(ctx, pages[i - 1], span + local, anim, local / leave)
+    return pageFrame(ctx, pages[i], i > 0 ? local - leave : local, anim)
+  }
   if (i === 0 || local >= FADE) return pageFrame(ctx, pages[i], local, anim)
   const a = layerA.getContext('2d'), b = layerB.getContext('2d')
   pageFrame(a, pages[i - 1], t - (i - 1) * span, anim)

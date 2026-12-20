@@ -48,6 +48,8 @@ export async function assetsOf(project) {
   })
   if (project.music.asset) ids.add(project.music.asset)
   if (project.style?.ganeshAsset) ids.add(project.style.ganeshAsset)
+  if (project.style?.couple) ids.add(project.style.couple)
+  Object.values(project.style?.parts || {}).forEach(id => id && ids.add(id))
   if (project.themeId.startsWith('user:')) {
     ids.add(project.themeId)
     ;(await getAsset(project.themeId))?.images.forEach(i => ids.add(i))

@@ -8,7 +8,7 @@ const pipe = async (data, stream) => new Uint8Array(await new Response(new Blob(
 export async function shareLink(project) {
   // upload કરેલા photo link માં ન સમાય
   const custom = Object.fromEntries(Object.entries(project.custom).map(([id, c]) => [id, { blocks: c.blocks, extra: c.extra?.filter(e => e.type === 'text') }]))
-  const p = { themeId: project.themeId.startsWith('user:') ? 'garden' : project.themeId, extras: project.extras, style: { ...project.style, ganeshAsset: undefined }, data: project.data, pages: project.pages, custom, fonts: project.fonts, anim: project.anim, music: { mode: project.music.mode === 'file' ? 'shehnai' : project.music.mode } }
+  const p = { themeId: project.themeId.startsWith('user:') ? 'garden' : project.themeId, extras: project.extras, style: { ...project.style, ganeshAsset: undefined, couple: undefined, parts: undefined }, data: project.data, pages: project.pages, custom, fonts: project.fonts, anim: project.anim, music: { mode: project.music.mode === 'file' ? 'shehnai' : project.music.mode } }
   const packed = await pipe(new TextEncoder().encode(JSON.stringify(p)), new CompressionStream('deflate-raw'))
   return `${location.origin}${location.pathname}#v=${b64(packed)}`
 }
