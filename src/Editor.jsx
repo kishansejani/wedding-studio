@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
-import { FONTS, PAGE_KINDS, THEMES, blocksFor, newProject, uid, variant, registerTheme, showsGuest, themeOf } from './data'
+import { FONTS, PAGE_KINDS, THEMES, blocksFor, newProject, uid, variant, registerTheme, showsGuest, themeOf, applyTheme } from './data'
 import { W, H, preparePage, prepareAll, drawStatic, drawFrame, videoSeconds, VIDEO_STYLES, TRANSITIONS, TEXT_FX, PARTICLES } from './render'
-import { deleteAsset, deleteProject, listProjects, listThemes, readDataURL, saveAsset, saveProject } from './store'
+import { deleteAsset, deleteProject, getAsset, listProjects, listThemes, readDataURL, saveAsset, saveProject } from './store'
 import { download, exportImages, exportPDF, exportVideo, makeAudio, safeName } from './exporters'
 import { TRACKS } from './music'
 import { namedPDF } from './pdfname'
@@ -10,6 +10,8 @@ import Details from './Details'
 import ThemeStudio from './ThemeStudio'
 import { fullFile, shareLink } from './share'
 import Bulk from './Bulk'
+import { Images, FontPanel, SaveTheme } from './Panels'
+import { loadFont, removeBackground } from './library'
 
 export default function Editor() {
   const [projects, setProjects] = useState(null)
@@ -189,7 +191,11 @@ export default function Editor() {
     try {
       const { project, assets } = JSON.parse(await file.text())
       if (!project?.pages) throw new Error('આ કંકોત્રી ની backup file નથી')
-      for (const a of assets || []) await saveAsset(a)
+      for (const a of assets || []) {
+        await saveAsset(a)
+        if (a.kind === 'theme') registerTheme(a)
+        if (a.kind === 'font') await loadFont(a)
+      }
       const next = { ...project, id: uid(), updated: Date.now() }
       await saveProject(next)
       setProjects(all => [next, ...all])
@@ -197,20 +203,39 @@ export default function Editor() {
     } catch (e) { setMsg(e.message) }
   }
   const changeTheme = id => {
-    if (id !== p.themeId) update(d => {
-      d.themeId = id
-      d.fonts = { title: THEMES[id].title, body: THEMES[id].body }
-      d.anim.particles = THEMES[id].particles
-      d.anim.text = THEMES[id].text || 'depth'
-      d.anim.transition = THEMES[id].transition || 'mix'
-      d.style = {}
-      d.pages.forEach(x => delete x.variant)
-      // નવી theme માં લખાણ ની ખસેડેલી જગ્યા અને રંગ બંધ ન બેસે
-      Object.values(d.custom).forEach(c => Object.values(c.blocks || {}).forEach(o => { delete o.dx; delete o.dy; delete o.color }))
-    })
+    if (id !== p.themeId) update(d => applyTheme(d, id))
     setPlaying(false)
     setStudio(true)
   }
+  // library ની image પેજ પર મૂકો
+  const place = (asset, all) => {
+    const id = uid()
+    update(d => {
+      for (const pg of all ? d.pages : [d.pages.find(x => x.id === page.id)]) {
+        const c = d.custom[pg.id] ??= {}
+        c.extra = [...(c.extra || []), { id: pg.id === page.id ? id : uid(), type: 'image', asset: asset.id, x: W / 2, y: 1700, w: 300, shape: 'none' }]
+      }
+    })
+    setPlaying(false)
+    setSel(id)
+  }
+  const themeSaved = id => {
+    update(d => {
+      d.themeId = id
+      Object.values(d.custom).forEach(c => {
+        c.extra?.forEach(e => { if (e.type === 'image') e.fromTheme = true })
+        if (c.bg) c.bgFromTheme = true
+      })
+    })
+    setThemes(x => x + 1)
+  }
+  const cutOut = () => job('Background નીકળે છે...', async () => {
+    const source = await getAsset(selExtra.asset)
+    const asset = { id: uid(), name: source.name, url: await removeBackground(source.url) }
+    await saveAsset(asset)
+    // આ image જ્યાં જ્યાં મૂકી છે ત્યાં બધે
+    update(d => Object.values(d.custom).forEach(c => c.extra?.forEach(e => { if (e.asset === selExtra.asset) e.asset = asset.id })))
+  })
   const createTheme = async files => {
     if (!files.length) return
     await job('થીમ બને છે...', async () => {
@@ -231,7 +256,9 @@ export default function Editor() {
   const removeTheme = async id => {
     if (projects.some(x => x.themeId === id)) return setMsg('આ થીમ કોઈ કંકોત્રી માં વપરાય છે. પહેલા તેની થીમ બદલો.')
     if (!confirm('આ થીમ કાઢી નાખવી છે?')) return
-    for (const img of THEMES[id].images) await deleteAsset(img)
+    // બીજી થીમ વાપરતી હોય તે image રાખો
+    const used = Object.entries(THEMES).flatMap(([other, t]) => other === id ? [] : t.images || [])
+    if (!THEMES[id].preset) for (const img of THEMES[id].images) if (!used.includes(img)) await deleteAsset(img)
     await deleteAsset(id)
     delete THEMES[id]
     setThemes(x => x + 1)
@@ -282,13 +309,17 @@ export default function Editor() {
 
       <aside className="left">
         <nav>
-          {[['data', 'વિગત'], ['theme', 'થીમ'], ['pages', 'પેજ'], ['anim', 'Animation']].map(([k, l]) =>
+          {[['data', 'વિગત'], ['theme', 'થીમ'], ['images', 'Images'], ['font', 'Font'], ['pages', 'પેજ'], ['anim', 'Animation']].map(([k, l]) =>
             <button key={k} className={tab === k ? 'on' : ''} onClick={() => setTab(k)}>{l}</button>)}
         </nav>
 
         {tab === 'data' && <Details p={p} update={update} page={page} />}
 
+        {tab === 'images' && <Images onPlace={place} onGod={id => update(d => { d.style = { ...d.style, ganeshAsset: id, hideGanesh: false } })} onError={setMsg} />}
+        {tab === 'font' && <><FontPanel p={p} update={update} onError={setMsg} /><SaveTheme p={p} onSaved={themeSaved} onError={setMsg} /></>}
+
         {tab === 'theme' && <>
+          <SaveTheme p={p} onSaved={themeSaved} onError={setMsg} />
           <p className="hint">થીમ પર click કરો: લાગુ થશે અને બદલવાનું ખાનું ખૂલશે.</p>
           <div className="themes">
             {Object.entries(THEMES).map(([id, t]) => (
@@ -393,6 +424,11 @@ export default function Editor() {
           </> : <>
             <label>પહોળાઈ<input type="range" min="100" max="1080" value={selExtra.w} onChange={e => setExtra({ w: Number(e.target.value) })} /></label>
             <label>આકાર<Select value={selExtra.shape} onChange={x => setExtra({ shape: x })} options={[['none', 'મૂળ (frame વગર)'], ['rect', 'ચોરસ'], ['circle', 'ગોળ'], ['arch', 'કમાન']]} /></label>
+            <label>ફેરવો<input type="range" min="-180" max="180" step="5" value={selExtra.rotate || 0} onChange={e => setExtra({ rotate: Number(e.target.value) })} /></label>
+            <label>ઝાંખું - ઘાટું<input type="range" min="10" max="100" step="5" value={selExtra.opacity ?? 100} onChange={e => setExtra({ opacity: Number(e.target.value) })} /></label>
+            <label className="check"><input type="checkbox" checked={!!selExtra.flip} onChange={e => setExtra({ flip: e.target.checked })} />ઊલટી બાજુ (mirror)</label>
+            <label className="check"><input type="checkbox" checked={!!selExtra.back} onChange={e => setExtra({ back: e.target.checked })} />લખાણ ની પાછળ રાખો</label>
+            <button disabled={!!busy} onClick={cutOut}>સાદું background કાઢો</button>
           </>}
           <button onClick={() => { edit(c => { c.extra = c.extra.filter(q => q.id !== sel) }); setSel(null) }}>આ કાઢો</button>
         </>}
@@ -402,7 +438,7 @@ export default function Editor() {
       </aside>
 
       {bulk && <Bulk project={p} onClose={() => setBulk(false)} />}
-      {studio && <ThemeStudio p={p} update={update} page={page} onClose={() => setStudio(false)} onUpload={upload} />}
+      {studio && <ThemeStudio p={p} update={update} page={page} onClose={() => setStudio(false)} onUpload={upload} onSaved={themeSaved} onError={setMsg} />}
       {newTheme && <Modal onClose={() => setNewTheme(false)}>
         <h2>મારી image થી થીમ</h2>
         <p>ઊભી (9:16) design ની image પસંદ કરો. એક image બધા પેજ પર લાગશે; ઘણી પસંદ કરશો તો દરેક પેજ પર વારાફરતી. વચ્ચે લખાણ માટે ખાલી જગ્યા હોય તેવી image લેજો.</p>

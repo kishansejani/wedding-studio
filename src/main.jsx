@@ -17,7 +17,14 @@ import '@fontsource/anek-gujarati/600.css'
 import '@fontsource/anek-gujarati/700.css'
 import '@fontsource/hind-vadodara/600.css'
 import '@fontsource/hind-vadodara/700.css'
+import '@fontsource/mogra/400.css'
+import '@fontsource/mukta-vaani/600.css'
+import '@fontsource/mukta-vaani/700.css'
+import '@fontsource/noto-sans-gujarati/600.css'
+import '@fontsource/noto-sans-gujarati/700.css'
+import '@fontsource/kumar-one-outline/400.css'
 import './styles.css'
+import { loadUserFonts } from './library'
 
 function App() {
   const [hash, setHash] = useState(location.hash)
@@ -29,4 +36,5 @@ function App() {
   return /^#(v|k)=/.test(hash) ? <WebView key={hash} hash={hash} /> : <Editor />
 }
 
-createRoot(document.getElementById('root')).render(<App />)
+// પોતાના font પહેલા ખૂલે, પછી app
+loadUserFonts().catch(() => {}).then(() => createRoot(document.getElementById('root')).render(<App />))

@@ -52,7 +52,10 @@ export async function assetsOf(project) {
   Object.values(project.style?.parts || {}).forEach(id => id && ids.add(id))
   if (project.themeId.startsWith('user:')) {
     ids.add(project.themeId)
-    ;(await getAsset(project.themeId))?.images.forEach(i => ids.add(i))
+    ;(await getAsset(project.themeId))?.images?.forEach(i => ids.add(i))
   }
+  // પોતાના font
+  const text = JSON.stringify(project)
+  for (const a of await listAssets()) if (a.kind === 'font' && text.includes(JSON.stringify(a.family))) ids.add(a.id)
   return (await Promise.all([...ids].map(getAsset))).filter(Boolean)
 }

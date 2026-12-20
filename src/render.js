@@ -84,11 +84,18 @@ function textPart(ctx, text, x, y, font, color, shadow) {
   ctx.shadowColor = 'transparent'
 }
 
+// કયું લખાણ કયા font-સાઈઝ ના ખાના માં આવે
+const groupOf = role => role === 'title' || role === 'name' ? role : ['sub', 'sub2', 'date'].includes(role) ? 'sub' : 'body'
+const familyOf = (fonts, group) => fonts[group] || (group === 'name' ? fonts.title : fonts.body)
+
 function layoutBlock(b, v, fonts, over, scale, ganeshImg) {
   const width = v.area.w
+  const ratio = group => (fonts.sizes?.[group] || 100) / 100
   if (b.type === 'ganesh') {
     const s = (over.size || 110) * scale
-    return { w: s, h: s, draw: (ctx, x, y) => ctx.drawImage(ganeshImg, x - s / 2, y, s, s) }
+    const fit = s / Math.max(ganeshImg.width || s, ganeshImg.height || s)
+    const iw = (ganeshImg.width || s) * fit, ih = (ganeshImg.height || s) * fit
+    return { w: s, h: s, draw: (ctx, x, y) => ctx.drawImage(ganeshImg, x - iw / 2, y + (s - ih) / 2, iw, ih) }
   }
   if (b.type === 'rule') {
     const h = 34 * scale
@@ -108,8 +115,8 @@ function layoutBlock(b, v, fonts, over, scale, ganeshImg) {
     }
   }
   if (b.type === 'events') {
-    const size = (over.size || 27) * scale
-    const nameSize = size * 1.4
+    const size = (over.size || 27) * scale * ratio('body')
+    const nameSize = (over.size || 27) * scale * 1.4 * ratio('sub')
     const lh = size * 1.55
     const colW = width / 2
     const rows = []
@@ -122,7 +129,7 @@ function layoutBlock(b, v, fonts, over, scale, ganeshImg) {
         rows.forEach((r, ri) => {
           r.forEach((e, i) => {
             const cx = r.length === 1 ? x : x + (i ? 1 : -1) * colW / 2
-            textPart(ctx, e.name, cx, top + nameSize * .8, fontStr(700, nameSize, fonts.body), over.color || v.name, v.shadow)
+            textPart(ctx, e.name, cx, top + nameSize * .8, fontStr(700, nameSize, familyOf(fonts, 'sub')), over.color || v.name, v.shadow)
             e.lines.forEach((l, k) => textPart(ctx, l, cx, top + nameSize * 1.6 + lh * (k + .5), fontStr(600, size, fonts.body), v.ink, v.shadow))
           })
           top += rowH[ri]
@@ -131,7 +138,7 @@ function layoutBlock(b, v, fonts, over, scale, ganeshImg) {
     }
   }
   if (b.type === 'cols') {
-    const size = (over.size || 26) * scale
+    const size = (over.size || 26) * scale * ratio('body')
     const lh = size * 1.7
     const items = over.text != null ? over.text.split('\n').filter(Boolean) : b.items
     const two = items.length > 4
@@ -148,8 +155,9 @@ function layoutBlock(b, v, fonts, over, scale, ganeshImg) {
     }
   }
   const role = ROLE[b.role] || ROLE.body
-  const family = over.font || (role.title ? fonts.title : fonts.body)
-  let size = (over.size || role.size) * scale
+  const group = groupOf(b.role)
+  const family = over.font || familyOf(fonts, group)
+  let size = (over.size || role.size) * scale * ratio(group)
   const text = over.text ?? b.text
   if (role.one) {
     measureCtx.font = fontStr(role.w, size, family)
@@ -182,9 +190,15 @@ async function extraItem(e, v, fonts) {
     const w = e.w || 420
     const h = e.shape === 'circle' ? w : w * img.height / img.width
     return {
-      key: e.id, extra: true, x: e.x - w / 2, y: e.y - h / 2, w, h,
+      key: e.id, extra: true, back: e.back, x: e.x - w / 2, y: e.y - h / 2, w, h,
       draw: (ctx) => {
         const x = e.x - w / 2, y = e.y - h / 2
+        ctx.save()
+        ctx.globalAlpha *= (e.opacity ?? 100) / 100
+        ctx.translate(e.x, e.y)
+        ctx.rotate((e.rotate || 0) * Math.PI / 180)
+        if (e.flip) ctx.scale(-1, 1)
+        ctx.translate(-e.x, -e.y)
         ctx.save()
         ctx.beginPath()
         if (e.shape === 'circle') ctx.arc(e.x, e.y, w / 2, 0, Math.PI * 2)
@@ -203,6 +217,7 @@ async function extraItem(e, v, fonts) {
           else ctx.rect(x, y, w, h)
           ctx.stroke()
         }
+        ctx.restore()
       },
     }
   }
@@ -279,7 +294,7 @@ function monogram(project, v) {
       ctx.beginPath(); ctx.arc(cx, cy, r, 0, Math.PI * 2); ctx.fill()
       ctx.strokeStyle = '#c8992e'; ctx.lineWidth = 6; ctx.stroke()
       ctx.lineWidth = 2; ctx.beginPath(); ctx.arc(cx, cy, r - 12, 0, Math.PI * 2); ctx.stroke()
-      textPart(ctx, text, cx, cy + 4, fontStr(700, 54, project.fonts.title), v.name)
+      textPart(ctx, text, cx, cy + 4, fontStr(700, 54, project.fonts.name || project.fonts.title), v.name)
     },
   }
 }
@@ -308,7 +323,8 @@ export async function preparePage(project, page, guest) {
   if (v.hideGanesh) blocks = blocks.filter(b => b.key !== 'ganesh')
   if (page.kind === 'cover' && v.noCoverGanesh) blocks = blocks.filter(b => !['ganesh', 'mata'].includes(b.key))
 
-  const lay = k => blocks.map(b => layoutBlock(b, v, project.fonts, overs[b.key] || {}, k, ganeshImg))
+  const fonts = { ...project.fonts, sizes: project.sizes }
+  const lay = k => blocks.map(b => layoutBlock(b, v, fonts, overs[b.key] || {}, k, ganeshImg))
   const height = l => l.reduce((a, c) => a + c.h, 0)
   // ઓછું લખાણ હોય તો થોડું મોટું, વધારે હોય તો નાનું
   let scale = 1.18, laid = lay(scale)
@@ -335,7 +351,7 @@ export async function preparePage(project, page, guest) {
   }
   for (const e of custom.extra || []) {
     const it = await extraItem(e, v, project.fonts)
-    if (it) items.push(it)
+    if (it) items[it.back ? 'unshift' : 'push'](it)
   }
   return { layers, parts: !!v.parts && !custom.bg, items, ganeshImg, names: `${project.data.groom} સંગ ${project.data.bride}`, titleFont: project.fonts.title }
 }

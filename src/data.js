@@ -5,7 +5,7 @@ import { pastelPages } from './pastel'
 import { harithaPages } from './haritha'
 import { vrindavanPages } from './vrindavan'
 
-export const FONTS = ['Noto Serif Gujarati', 'Rasa', 'Farsan', 'Kumar One', 'Shrikhand', 'Baloo Bhai 2', 'Anek Gujarati', 'Hind Vadodara']
+export const FONTS = ['Noto Serif Gujarati', 'Rasa', 'Farsan', 'Kumar One', 'Shrikhand', 'Baloo Bhai 2', 'Anek Gujarati', 'Hind Vadodara', 'Mogra', 'Mukta Vaani', 'Noto Sans Gujarati', 'Kumar One Outline']
 
 const lines = (...a) => a.join('\n')
 const D1 = 'ગુરુવાર, તા. ૧૮-૦૨-૨૦૨૭'
@@ -100,14 +100,66 @@ THEMES.vrindavan = { label: 'વૃંદાવન (સોનેરી)', title:
 
 // પોતાના photo થી બનાવેલી થીમ
 export function registerTheme(t) {
+  // save કરેલી થીમ: મૂળ થીમ + user ના બદલાવ
+  if (t.preset && !t.images) {
+    const base = THEMES[t.base] || THEMES.garden
+    const copy = Object.defineProperties({}, Object.getOwnPropertyDescriptors(base))
+    THEMES[t.id] = Object.assign(copy, { label: t.label, user: true, base: t.base, preset: t.preset, artId: base.art ? t.base : undefined })
+    return
+  }
   const look = { area: { x: 150, y: 420, w: 780, h: 1150 }, ink: '#3c2a20', head: '#7a1f35', name: '#a8324f', ganesh: 'red' }
-  THEMES[t.id] = { label: t.label, title: 'Rasa', body: 'Noto Serif Gujarati', particles: 'petals', user: true, images: t.images, pages: t.images.map(id => ({ ...look, bg: id, asset: true })) }
+  THEMES[t.id] = { label: t.label, title: 'Rasa', body: 'Noto Serif Gujarati', particles: 'petals', user: true, images: t.images, pages: t.images.map(id => ({ ...look, bg: id, asset: true })), preset: t.preset }
+}
+
+// થીમ લાગુ કરો: font, રંગ, animation અને થીમ સાથે સચવાયેલી images
+export function applyTheme(d, id) {
+  const t = THEMES[id], preset = t.preset || {}
+  d.themeId = id
+  d.fonts = { title: t.title, body: t.body, ...preset.fonts }
+  d.sizes = { ...preset.sizes }
+  d.anim = { ...d.anim, particles: t.particles, text: t.text || 'depth', transition: t.transition || 'mix', ...preset.anim }
+  d.style = structuredClone(preset.style || {})
+  if (preset.music) d.music = { ...preset.music }
+  for (const page of d.pages) {
+    const saved = preset.pages?.[page.kind]
+    delete page.variant
+    if (saved?.variant != null) page.variant = saved.variant
+    const c = d.custom[page.id] ??= {}
+    c.extra = (c.extra || []).filter(e => !e.fromTheme)
+    if (c.bgFromTheme) { delete c.bg; delete c.bgFromTheme }
+    // નવી theme માં લખાણ ની ખસેડેલી જગ્યા અને રંગ બંધ ન બેસે
+    Object.values(c.blocks || {}).forEach(o => { delete o.dx; delete o.dy; delete o.color })
+    if (!saved) continue
+    c.extra.push(...saved.extra.map(e => ({ ...e, id: uid(), fromTheme: true })))
+    if (saved.bg && !c.bg) { c.bg = saved.bg; c.bgFromTheme = true }
+    for (const [key, o] of Object.entries(saved.blocks || {})) c.blocks = { ...c.blocks, [key]: { ...c.blocks?.[key], ...o } }
+  }
+}
+
+// હાલ ની કંકોત્રી ની design (વિગત વગર) થીમ તરીકે
+export function themeFrom(project, label) {
+  const current = themeOf(project)
+  const pages = {}
+  for (const page of project.pages) {
+    if (pages[page.kind]) continue
+    const c = project.custom[page.id] || {}
+    pages[page.kind] = {
+      variant: page.variant, bg: c.bg,
+      extra: (c.extra || []).filter(e => e.type === 'image').map(({ id, fromTheme, ...e }) => e),
+      blocks: Object.fromEntries(Object.entries(c.blocks || {}).map(([k, { text, ...o }]) => [k, o])),
+    }
+  }
+  return structuredClone({
+    id: 'user:' + uid(), kind: 'theme', label,
+    base: current.base || (current.user ? undefined : project.themeId), images: current.images,
+    preset: { style: project.style, fonts: project.fonts, sizes: project.sizes, anim: project.anim, music: project.music, pages },
+  })
 }
 
 export const themeOf = project => THEMES[project.themeId] || THEMES.garden
 export function themePages(project) {
   const t = themeOf(project)
-  return t.art ? artPages(project.themeId, project.style?.palette) : t.pages
+  return t.art ? artPages(t.artId || project.themeId, project.style?.palette) : t.pages
 }
 
 const KIND_INDEX = { cover: 0, nimantrak: 1, parinay: 2, prasango: 3, lagn: 4, sneh: 5, mosal: 6, aangan: 7, blank: 1 }
@@ -180,7 +232,7 @@ export const uid = () => Math.random().toString(36).slice(2, 10)
 
 export function newProject(themeId = 'garden') {
   const t = THEMES[themeId]
-  return {
+  const project = {
     id: uid(), name: 'નવી કંકોત્રી', folder: 'મારી કંકોત્રી', themeId,
     data: { ...DEFAULT_DATA },
     pages: PAGE_KINDS.slice(0, 8).map(([kind]) => ({ id: uid(), kind })),
@@ -192,4 +244,6 @@ export function newProject(themeId = 'garden') {
     music: { mode: 'shehnai' },
     updated: Date.now(),
   }
+  if (t.preset) applyTheme(project, themeId)
+  return project
 }

@@ -1,18 +1,19 @@
 // થીમ પર click કરો એટલે ખૂલે: રંગ, font, જગ્યા, ભગવાન, background, animation બધું બદલાય
 import { useEffect, useRef, useState } from 'react'
-import { FONTS, themeOf, themePages, variant } from './data'
+import { themeOf, themePages, variant } from './data'
+import { FontPanel, SaveTheme } from './Panels'
 import { ART_THEMES, PALETTE_NAMES } from './art'
 import { W, H, preparePage, drawFrame, drawStatic, TRANSITIONS, TEXT_FX, PARTICLES, FADE } from './render'
 import { Modal, Select, Thumb } from './ui'
 
-export default function ThemeStudio({ p, update, page, onClose, onUpload }) {
+export default function ThemeStudio({ p, update, page, onClose, onUpload, onSaved, onError }) {
   const canvas = useRef(null)
   const [play, setPlay] = useState(0)
   const theme = themeOf(p)
   const v = variant(p, page)
   const st = p.style || {}
   const style = patch => update(d => { d.style = { ...d.style, ...patch } })
-  const pal = theme.art ? { ...ART_THEMES[p.themeId].palette, ...st.palette } : null
+  const pal = theme.art ? { ...ART_THEMES[theme.artId || p.themeId].palette, ...st.palette } : null
 
   useEffect(() => {
     let off = false, raf
@@ -50,15 +51,14 @@ export default function ThemeStudio({ p, update, page, onClose, onUpload }) {
         </div>
         <div className="controls">
           <div className="group">
-            <b>લખાણ ના રંગ અને font</b>
+            <b>લખાણ ના રંગ</b>
             <div className="colors">
               {color('મથાળું', v.head, x => style({ head: x }))}
               {color('નામ', v.name, x => style({ name: x }))}
               {color('લખાણ', v.ink, x => style({ ink: x }))}
             </div>
-            <label>મથાળા નો font<Select value={p.fonts.title} onChange={x => update(d => { d.fonts.title = x })} options={FONTS.map(f => [f, f])} /></label>
-            <label>લખાણ નો font<Select value={p.fonts.body} onChange={x => update(d => { d.fonts.body = x })} options={FONTS.map(f => [f, f])} /></label>
           </div>
+          <FontPanel p={p} update={update} onError={onError} />
           {pal && <div className="group">
             <b>Design ના રંગ</b>
             <div className="colors">{PALETTE_NAMES.map(([k, l]) => color(l, pal[k], x => style({ palette: { ...st.palette, [k]: x } })))}</div>
@@ -105,6 +105,7 @@ export default function ThemeStudio({ p, update, page, onClose, onUpload }) {
             {check('Cinematic પ્રકાશ', 'cinema')}
             {check('નામ પર સોનેરી ચમક', 'shine')}
           </div>
+          <SaveTheme p={p} onSaved={onSaved} onError={onError} />
           <button onClick={() => update(d => { d.style = {} })}>થીમ ના રંગ અને જગ્યા મૂળ જેવા કરો</button>
         </div>
       </div>
