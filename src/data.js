@@ -98,6 +98,10 @@ THEMES.haritha = { label: 'હરિત મહેલ (લીલો - સોન�
 
 THEMES.vrindavan = { label: 'વૃંદાવન (સોનેરી)', title: 'Kumar One', body: 'Rasa', particles: 'petals', text: 'lines', parts: true, get pages() { return vrindavanPages() } }
 
+// AI થી બનાવેલા watercolor ચિત્ર ની થીમ
+const phool = [{ layers: ['sky', 'top', 'left', 'right', 'bottom'].map(n => `/themes/phool/${n}.webp`), parts: true, noMonogram: true, area: box(215, 500, 650, 940), ink: '#4f3b35', head: '#8d3f55', name: '#a84562', ganesh: 'gold' }]
+THEMES.phool = { label: 'ફૂલ મહેલ (watercolor ચિત્ર)', title: 'Kumar One', body: 'Rasa', particles: 'petals', text: 'lines', transition: 'fade', parts: true, pages: phool }
+
 // પોતાના photo થી બનાવેલી થીમ
 export function registerTheme(t) {
   // save કરેલી થીમ: મૂળ થીમ + user ના બદલાવ
