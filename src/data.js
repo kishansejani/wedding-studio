@@ -2,6 +2,7 @@
 import { ART_THEMES, artPages } from './art'
 import { mahalPages } from './mahal'
 import { pastelPages } from './pastel'
+import { harithaPages } from './haritha'
 
 export const FONTS = ['Noto Serif Gujarati', 'Rasa', 'Farsan', 'Kumar One', 'Shrikhand', 'Baloo Bhai 2', 'Anek Gujarati', 'Hind Vadodara']
 
@@ -91,6 +92,8 @@ for (const [id, t] of Object.entries(ART_THEMES)) THEMES[id] = { ...t, art: true
 THEMES.mahal = { label: 'રાજમહેલ (layer animation)', title: 'Shrikhand', body: 'Noto Serif Gujarati', particles: 'petals', parts: true, get pages() { return mahalPages() } }
 
 THEMES.moti = { label: 'મોતી મહેલ (દરેક પેજ નવું દૃશ્ય)', title: 'Kumar One', body: 'Rasa', particles: 'petals', text: 'lines', parts: true, get pages() { return pastelPages() } }
+
+THEMES.haritha = { label: 'હરિત મહેલ (લીલો - સોનેરી)', title: 'Kumar One', body: 'Noto Serif Gujarati', particles: 'sparkle', text: 'fade', transition: 'fade', parts: true, get pages() { return harithaPages() } }
 
 // પોતાના photo થી બનાવેલી થીમ
 export function registerTheme(t) {

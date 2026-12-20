@@ -162,7 +162,15 @@ function layoutBlock(b, v, fonts, over, scale, ganeshImg) {
   const w = Math.max(...ls.map(l => measureCtx.measureText(l).width), 40)
   return {
     w, h: ls.length * lh,
-    draw: (ctx, x, y) => ls.forEach((l, i) => textPart(ctx, l, x, y + lh * (i + .5), font, over.color || v[role.c], v.shadow)),
+    draw: (ctx, x, y) => {
+      const ribbon = v.ribbon && b.role === 'sub'
+      if (ribbon) {
+        ctx.fillStyle = v.ribbon
+        ctx.beginPath(); ctx.roundRect(x - w / 2 - 34, y + lh * .08, w + 68, ls.length * lh - lh * .12, 14); ctx.fill()
+        ctx.strokeStyle = '#c9a04a'; ctx.lineWidth = 3; ctx.stroke()
+      }
+      ls.forEach((l, i) => textPart(ctx, ribbon ? l.replace(/◆\s*/g, '') : l, x, y + lh * (i + .5), font, ribbon ? '#fff6dc' : over.color || v[role.c], v.shadow))
+    },
   }
 }
 
@@ -388,10 +396,10 @@ function shine(ctx, it, q) {
 }
 
 // ભાગ ગોઠવાય: કમાન ઉપર થી, તાડ બાજુ થી, મહેલ નીચે થી. out = પાછા જવા નું (0..1)
-function assemble(ctx, p, t, anim, out) {
+function assemble(ctx, p, t, anim, out, still) {
   const prog = Math.min(1, t / anim.seconds)
   const [sky, top, left, right, bottom] = p.layers
-  const here = delay => ease((t - delay) / 1.3) * (1 - smooth(out))
+  const here = delay => (still ? 1 : ease((t - delay) / 1.3)) * (1 - smooth(out))
   zoomed(ctx, sky, 1.04 + .08 * prog, H * .5)
   zoomed(ctx, bottom, 1 + .035 * prog, H, 640 * (1 - here(.1)))
   ctx.drawImage(left, -430 * (1 - here(.35)), 0)
@@ -399,9 +407,9 @@ function assemble(ctx, p, t, anim, out) {
   zoomed(ctx, top, 1 + .025 * prog, 0, -720 * (1 - here(0)))
 }
 
-function pageFrame(ctx, p, t, anim, out = 0) {
+function pageFrame(ctx, p, t, anim, out = 0, still = false) {
   const prog = Math.min(1, t / anim.seconds)
-  if (p.parts) assemble(ctx, p, t, anim, out)
+  if (p.parts) assemble(ctx, p, t, anim, out, still)
   else if (p.layers.length === 3) {
     const [back, mid, front] = p.layers
     zoomed(ctx, back, 1 + .05 * prog, H * .45)
@@ -465,10 +473,12 @@ function scene(ctx, pages, t, anim) {
     if (i > 0 && local < leave) return pageFrame(ctx, pages[i - 1], span + local, anim, local / leave)
     return pageFrame(ctx, pages[i], i > 0 ? local - leave : local, anim)
   }
-  if (i === 0 || local >= FADE) return pageFrame(ctx, pages[i], local, anim)
+  // ધીમે બદલાય ત્યારે એક સરખી frame સ્થિર રહે, ફક્ત લખાણ બદલાય
+  const still = anim.transition === 'fade' && i > 0 && pages[i].parts && pages[i].layers[1] === pages[i - 1].layers[1]
+  if (i === 0 || local >= FADE) return pageFrame(ctx, pages[i], local, anim, 0, still)
   const a = layerA.getContext('2d'), b = layerB.getContext('2d')
   pageFrame(a, pages[i - 1], t - (i - 1) * span, anim)
-  pageFrame(b, pages[i], local, anim)
+  pageFrame(b, pages[i], local, anim, 0, still)
   const k = local / FADE, e = smooth(k)
   const type = anim.transition === 'mix' ? ['doors', 'cube', 'dive', 'turn', 'iris'][(i - 1) % 5] : anim.transition
   if (type === 'cube') return cube(ctx, layerA, layerB, k)

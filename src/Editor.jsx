@@ -3,6 +3,7 @@ import { FONTS, PAGE_KINDS, THEMES, blocksFor, newProject, uid, variant, registe
 import { W, H, preparePage, prepareAll, drawStatic, drawFrame, videoSeconds, VIDEO_STYLES, TRANSITIONS, TEXT_FX, PARTICLES } from './render'
 import { deleteAsset, deleteProject, listProjects, listThemes, readDataURL, saveAsset, saveProject } from './store'
 import { download, exportImages, exportPDF, exportVideo, makeAudio, safeName } from './exporters'
+import { TRACKS } from './music'
 import { namedPDF } from './pdfname'
 import { Select, Thumb, Modal } from './ui'
 import Details from './Details'
@@ -28,6 +29,8 @@ export default function Editor() {
   const canvas = useRef(null)
   const prepared = useRef(null)
   const drag = useRef(null)
+  const player = useRef(null)
+  const [listening, setListening] = useState(false)
 
   useEffect(() => {
     // browser data જાતે ન કાઢે
@@ -199,6 +202,7 @@ export default function Editor() {
       d.fonts = { title: THEMES[id].title, body: THEMES[id].body }
       d.anim.particles = THEMES[id].particles
       d.anim.text = THEMES[id].text || 'depth'
+      d.anim.transition = THEMES[id].transition || 'mix'
       d.style = {}
       d.pages.forEach(x => delete x.variant)
       // નવી theme માં લખાણ ની ખસેડેલી જગ્યા અને રંગ બંધ ન બેસે
@@ -231,6 +235,23 @@ export default function Editor() {
     await deleteAsset(id)
     delete THEMES[id]
     setThemes(x => x + 1)
+  }
+  const listen = async project => {
+    if (player.current) return stopListening()
+    const buffer = await makeAudio(project, 20)
+    const ac = new AudioContext(), source = ac.createBufferSource()
+    source.buffer = buffer
+    source.connect(ac.destination)
+    source.onended = stopListening
+    source.start()
+    player.current = { ac, source }
+    setListening(true)
+  }
+  const stopListening = () => {
+    const cur = player.current
+    player.current = null
+    if (cur) { cur.source.onended = null; cur.source.stop(); cur.ac.close() }
+    setListening(false)
   }
   const onePDF = () => job('PDF બને છે...', async () => { const file = await namedPDF(p, guest.trim()); download(file, file.name) })
   const movePage = (i, by) => update(d => {
@@ -301,8 +322,6 @@ export default function Editor() {
           <label>લખાણ ની animation<Select value={p.anim.text} onChange={x => update(d => { d.anim.text = x })} options={TEXT_FX} /></label>
           <label>ઉડતી વસ્તુ<Select value={p.anim.particles} onChange={x => update(d => { d.anim.particles = x })} options={PARTICLES} /></label>
           <label>દરેક પેજ: {p.anim.seconds} સેકન્ડ<input type="range" min="5" max="12" value={p.anim.seconds} onChange={e => update(d => { d.anim.seconds = Number(e.target.value) })} /></label>
-          <label>સંગીત<Select value={p.music.mode} onChange={x => update(d => { d.music.mode = x })} options={[['shehnai', 'શરણાઈ - ઢોલ'], ['flute', 'વાંસળી'], ['none', 'સંગીત નહીં'], ...(p.music.asset ? [['file', 'મારું ગીત']] : [])]} /></label>
-          <label className="btn">પોતાનું ગીત upload<input type="file" accept="audio/*" hidden onChange={e => upload(e.target.files[0], id => update(d => { d.music = { mode: 'file', asset: id } }))} /></label>
         </>}
       </aside>
 
@@ -327,6 +346,13 @@ export default function Editor() {
           <b>વિડિયો ની style</b>
           <Select value={p.anim.style || 'pages'} onChange={x => { setPlaying(false); update(d => { d.anim.style = x }) }} options={VIDEO_STYLES} />
           <button onClick={() => { setSel(null); setPlaying(x => !x) }}>{playing ? '■ બંધ' : '▶ પહેલા જોઈ લો'}</button>
+        </div>
+        <div className="group">
+          <b>ગીત / સંગીત</b>
+          <Select value={p.music.mode} onChange={x => { setPlaying(false); update(d => { d.music.mode = x }) }} options={[...TRACKS, ...(p.music.asset ? [['file', 'મારું ગીત']] : [])]} />
+          <button disabled={p.music.mode === 'none' || !!busy} onClick={() => job('સૂર તૈયાર થાય છે...', () => listen(p))}>{listening ? '■ બંધ' : '♪ સાંભળો'}</button>
+          <label className="btn">મારું ગીત upload<input type="file" accept="audio/*" hidden onChange={e => { upload(e.target.files[0], id => update(d => { d.music = { mode: 'file', asset: id } })); e.target.value = '' }} /></label>
+          {p.music.mode === 'file' && <label>ગીત કેટલી સેકન્ડ થી શરૂ કરવું<input type="number" min="0" value={p.music.start || 0} onChange={e => update(d => { d.music.start = Math.max(0, Number(e.target.value) || 0) })} /></label>}
         </div>
         {[false, true].map(hd => (
           <button key={String(hd)} disabled={!!busy} onClick={() => job('વિડિયો બને છે... 0%', async () => {

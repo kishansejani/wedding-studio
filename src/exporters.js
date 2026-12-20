@@ -1,6 +1,8 @@
 // PDF, image, ZIP અને video
 import { W, H, prepareAll, drawStatic, drawFrame, videoSeconds } from './render'
-import { getAsset } from './store'
+import { makeAudio } from './music'
+
+export { makeAudio }
 
 export function download(blob, name) {
   const a = document.createElement('a')
@@ -47,67 +49,6 @@ export async function exportImages(project) {
   const pages = await prepareAll(project)
   pages.forEach((p, i) => zip.file(`page-${i + 1}.jpg`, pageImage(p).split(',')[1], { base64: true }))
   download(await zip.generateAsync({ type: 'blob' }), `${safeName(project.name)}-images.zip`)
-}
-
-// ---------------- સંગીત (code થી બનેલું, કોઈ copyright નહીં) ----------------
-export async function makeAudio(project, seconds) {
-  const rate = 44100
-  const ctx = new OfflineAudioContext(1, Math.ceil(seconds * rate), rate)
-  const master = ctx.createGain()
-  master.connect(ctx.destination)
-  master.gain.setValueAtTime(0, 0)
-  master.gain.linearRampToValueAtTime(.8, 1)
-  master.gain.setValueAtTime(.8, Math.max(1, seconds - 2.5))
-  master.gain.linearRampToValueAtTime(0, seconds)
-
-  if (project.music.mode === 'file') {
-    const asset = await getAsset(project.music.asset)
-    if (!asset) throw new Error('ગીત ની file મળી નહીં, ફરી upload કરો')
-    const src = ctx.createBufferSource()
-    src.buffer = await ctx.decodeAudioData(await (await fetch(asset.url)).arrayBuffer())
-    src.loop = true
-    src.connect(master)
-    src.start(0)
-    return ctx.startRendering()
-  }
-
-  const note = (at, freq, dur, type, gain, vibrato) => {
-    const o = ctx.createOscillator(), g = ctx.createGain(), f = ctx.createBiquadFilter()
-    o.type = type
-    o.frequency.value = freq
-    f.type = 'lowpass'
-    f.frequency.value = freq * 5
-    g.gain.setValueAtTime(0, at)
-    g.gain.linearRampToValueAtTime(gain, at + .07)
-    g.gain.setValueAtTime(gain * .8, at + Math.max(.08, dur - .15))
-    g.gain.linearRampToValueAtTime(0, at + dur)
-    if (vibrato) {
-      const l = ctx.createOscillator(), lg = ctx.createGain()
-      l.frequency.value = 5.5
-      lg.gain.value = freq * .006
-      l.connect(lg).connect(o.frequency)
-      l.start(at); l.stop(at + dur)
-    }
-    o.connect(f).connect(g).connect(master)
-    o.start(at); o.stop(at + dur)
-  }
-  const flute = project.music.mode === 'flute'
-  const R = { S: 1, R: 9 / 8, G: 5 / 4, P: 3 / 2, D: 5 / 3, s: 2, r: 9 / 4, d: 5 / 6 }
-  const sa = 261.63 * (flute ? 1.5 : 1), beat = 60 / (flute ? 72 : 84)
-  for (let t = 0; t < seconds; t += 4 * beat)
-    ['d', 'S', 'S', 'S'].forEach((n, i) => note(t + i * beat, sa * R[n] / 2, beat * 1.8, 'sawtooth', .035))
-  const phrases = ['G1 R1 S1 R1 G2 G2', 'P1 G1 P1 D1 s2 D2', 'D1 s1 r1 s1 D2 P2', 'G1 P1 D1 P1 G2 R2', 'S1 R1 G1 P1 D2 s2', 'G1 R1 S1 d1 S4']
-  for (let t = 4 * beat, k = 0; t < seconds - 3; k++)
-    for (const tok of phrases[k % phrases.length].split(' ')) {
-      const d = Number(tok.slice(1)) * beat
-      if (t < seconds - 2) note(t, sa * R[tok[0]], d * .97, flute ? 'triangle' : 'sawtooth', flute ? .28 : .11, true)
-      t += d
-    }
-  if (!flute)
-    for (let t = 8 * beat; t < seconds - 3; t += 4 * beat)
-      for (const [pos, f, g] of [[0, 80, .4], [1.5, 80, .25], [2, 80, .35], [1, 390, .06], [3, 390, .08], [3.5, 390, .05]])
-        note(t + pos * beat, f, .2, 'sine', g)
-  return ctx.startRendering()
 }
 
 function slice(buffer, from, to) {
