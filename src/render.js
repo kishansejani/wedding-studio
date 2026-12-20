@@ -1,5 +1,6 @@
 // એક જ canvas renderer: preview, PDF, image અને video બધે સરખું દેખાય
 import { FONTS, blocksFor, variant } from './data'
+import { drawEnvelope, drawPhone, envelopeSeconds, phoneSeconds } from './reels'
 import { atmosphere, cube, doors, ease, gateImage, pageTurn, particles, smooth } from './fx'
 import { getAsset } from './store'
 
@@ -254,6 +255,13 @@ export async function preparePage(project, page, guest) {
 export async function prepareAll(project, guest) {
   const out = []
   for (const page of project.pages) if (!page.hidden) out.push(await preparePage(project, page, guest))
+  const d = project.data
+  // reel style વિડિયો માટે વિગત
+  out.info = {
+    groom: d.groom, bride: d.bride, dateLine: d.dateLine, venue: d.venue, family: d.family, weddingDate: d.weddingDate, guest: guest || '',
+    events: [d.events1, d.events2].join('\n').split('\n').map(r => r.split('|').map(x => x.trim())).filter(r => r[0]).map(([name, date, time]) => ({ name, date, time })),
+    title: project.fonts.title, body: project.fonts.body, particles: project.anim.particles,
+  }
   return out
 }
 
@@ -378,9 +386,15 @@ function scene(ctx, pages, t, anim) {
   ctx.restore()
 }
 
+export const VIDEO_STYLES = [['pages', 'પાના ફરે (cinematic)'], ['phone', 'Phone માં scroll'], ['envelope', '3D કવર ખૂલે']]
+
+export const videoSeconds = (pages, anim) => anim.style === 'phone' ? phoneSeconds(pages) : anim.style === 'envelope' ? envelopeSeconds(pages) : totalSeconds(pages.length, anim)
+
 export function drawFrame(ctx, pages, t, anim) {
   if (!pages.length) return
   ctx.clearRect(0, 0, W, H)
+  if (anim.style === 'phone') return drawPhone(ctx, pages, t)
+  if (anim.style === 'envelope') return drawEnvelope(ctx, pages, t)
   const open = intro(anim)
   scene(ctx, pages, Math.max(0, t - open + (open ? .7 : 0)), anim)
   if (anim.cinema !== false) atmosphere(ctx, t)

@@ -33,3 +33,6 @@ Link: `https://<site>/#k=nikita` (નામ સાથે: `&to=...`). આ link �
 "Backup" લો અને live site પર "Backup ખોલો" કરો.
 
 `kankotri/` માં theme art બનાવવાના Python script છે (app ચલાવવા જરૂરી નથી).
+
+## વિડિયો ની style
+પાના ફરે, Phone માં scroll, 3D કવર ખૂલે. જમણી બાજુ પસંદ કરી "▶ પહેલા જોઈ લો" થી જુઓ.

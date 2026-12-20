@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { FONTS, PAGE_KINDS, THEMES, blocksFor, newProject, uid, variant, registerTheme, showsGuest, themeOf } from './data'
-import { W, H, preparePage, prepareAll, drawStatic, drawFrame, totalSeconds, TRANSITIONS, TEXT_FX, PARTICLES } from './render'
+import { W, H, preparePage, prepareAll, drawStatic, drawFrame, videoSeconds, VIDEO_STYLES, TRANSITIONS, TEXT_FX, PARTICLES } from './render'
 import { deleteAsset, deleteProject, listProjects, listThemes, readDataURL, saveAsset, saveProject } from './store'
 import { download, exportImages, exportPDF, exportVideo, makeAudio, safeName } from './exporters'
 import { namedPDF } from './pdfname'
@@ -77,7 +77,7 @@ export default function Editor() {
     let raf, off = false, source, audioCtx
     ;(async () => {
       const pages = await prepareAll(p, guest.trim())
-      const total = totalSeconds(pages.length, p.anim)
+      const total = videoSeconds(pages, p.anim)
       if (p.music.mode !== 'none') {
         const buffer = await makeAudio(p, total)
         if (off) return
@@ -322,9 +322,14 @@ export default function Editor() {
         </div>
         <button disabled={!!busy} onClick={() => job('PDF બને છે...', () => exportPDF(p))}>PDF (નામ વગર)</button>
         <button disabled={!!busy} onClick={() => job('Image બને છે...', () => exportImages(p))}>બધા પેજ ની image (ZIP)</button>
+        <div className="group">
+          <b>વિડિયો ની style</b>
+          <Select value={p.anim.style || 'pages'} onChange={x => { setPlaying(false); update(d => { d.anim.style = x }) }} options={VIDEO_STYLES} />
+          <button onClick={() => { setSel(null); setPlaying(x => !x) }}>{playing ? '■ બંધ' : '▶ પહેલા જોઈ લો'}</button>
+        </div>
         {[false, true].map(hd => (
           <button key={String(hd)} disabled={!!busy} onClick={() => job('વિડિયો બને છે... 0%', async () => {
-            const r = await exportVideo(p, { hd, onProgress: x => setBusy(`વિડિયો બને છે... ${Math.round(x * 100)}%`) })
+            const r = await exportVideo(p, { hd, guest: guest.trim(), onProgress: x => setBusy(`વિડિયો બને છે... ${Math.round(x * 100)}%`) })
             setMsg(`વિડિયો તૈયાર: ${Math.round(r.seconds)} સેકન્ડ, ${(r.size / 1e6).toFixed(1)} MB${r.audio ? '' : ', સંગીત વગર'}`)
           })}>{hd ? 'વિડિયો HD (મોટી file)' : 'વિડિયો WhatsApp માટે'}</button>))}
         <button disabled={!!busy} onClick={() => setBulk(true)}>ઘણા નામ (Excel) ની PDF</button>

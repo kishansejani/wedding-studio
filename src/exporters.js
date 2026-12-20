@@ -1,5 +1,5 @@
 // PDF, image, ZIP અને video
-import { W, H, prepareAll, drawStatic, drawFrame, totalSeconds } from './render'
+import { W, H, prepareAll, drawStatic, drawFrame, videoSeconds } from './render'
 import { getAsset } from './store'
 
 export function download(blob, name) {
@@ -117,11 +117,11 @@ function slice(buffer, from, to) {
   return part
 }
 
-export async function exportVideo(project, { hd, onProgress }) {
+export async function exportVideo(project, { hd, onProgress, guest }) {
   if (!('VideoEncoder' in window)) throw new Error('વિડિયો બનાવવા નવું Chrome કે Edge વાપરો')
   const mb = await import('mediabunny')
-  const pages = await prepareAll(project)
-  const seconds = totalSeconds(pages.length, project.anim)
+  const pages = await prepareAll(project, guest)
+  const seconds = videoSeconds(pages, project.anim)
   const k = hd ? 1 : 2 / 3
   const canvas = makeCanvas(k)
   const ctx = canvas.getContext('2d')
@@ -156,6 +156,6 @@ export async function exportVideo(project, { hd, onProgress }) {
   }
   await output.finalize()
   const blob = new Blob([output.target.buffer], { type: 'video/mp4' })
-  download(blob, `${safeName(project.name)}.mp4`)
+  download(blob, `${safeName(guest || project.name)}.mp4`)
   return { size: blob.size, seconds, audio: !!audio }
 }
