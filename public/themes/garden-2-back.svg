@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1080" height="1920" viewBox="0 0 1080 1920">
+    <defs>
+      <linearGradient id="sky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#eef4fb"/><stop offset=".6" stop-color="#eef4fb"/><stop offset=".95" stop-color="#d5e6f4"/></linearGradient>
+      <linearGradient id="marble" x1="0" x2="1"><stop offset="0" stop-color="#e8d3bc"/><stop offset=".45" stop-color="#fffaf1"/><stop offset="1" stop-color="#dcc3a6"/></linearGradient>
+      <linearGradient id="water" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#a9d6d3"/><stop offset="1" stop-color="#5da4a8"/></linearGradient>
+      <linearGradient id="pk" x1="0" y1="1" x2="0" y2="0"><stop offset="0" stop-color="#fff6f2"/><stop offset="1" stop-color="#ee89a0"/></linearGradient>
+      <linearGradient id="pk2" x1="0" y1="1" x2="0" y2="0"><stop offset="0" stop-color="#fde6e2"/><stop offset="1" stop-color="#d9607f"/></linearGradient>
+      <filter id="paper"><feTurbulence type="fractalNoise" baseFrequency=".8" numOctaves="3" seed="4"/><feColorMatrix values="0 0 0 0 .45  0 0 0 0 .33  0 0 0 0 .2  0 0 0 .13 0"/></filter>
+    </defs>
+    <rect width="1080" height="1920" fill="url(#sky)"/><rect width="1080" height="1920" filter="url(#paper)"/>
+    </svg>

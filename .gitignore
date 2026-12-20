@@ -1,0 +1,8 @@
+node_modules
+dist
+.claude
+.vercel
+__pycache__
+kankotri/output
+kankotri/work
+kankotri/assets
