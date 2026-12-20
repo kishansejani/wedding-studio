@@ -3,6 +3,7 @@ import { ART_THEMES, artPages } from './art'
 import { mahalPages } from './mahal'
 import { pastelPages } from './pastel'
 import { harithaPages } from './haritha'
+import { vrindavanPages } from './vrindavan'
 
 export const FONTS = ['Noto Serif Gujarati', 'Rasa', 'Farsan', 'Kumar One', 'Shrikhand', 'Baloo Bhai 2', 'Anek Gujarati', 'Hind Vadodara']
 
@@ -94,6 +95,8 @@ THEMES.mahal = { label: 'રાજમહેલ (layer animation)', title: 'Shrik
 THEMES.moti = { label: 'મોતી મહેલ (દરેક પેજ નવું દૃશ્ય)', title: 'Kumar One', body: 'Rasa', particles: 'petals', text: 'lines', parts: true, get pages() { return pastelPages() } }
 
 THEMES.haritha = { label: 'હરિત મહેલ (લીલો - સોનેરી)', title: 'Kumar One', body: 'Noto Serif Gujarati', particles: 'sparkle', text: 'fade', transition: 'fade', parts: true, get pages() { return harithaPages() } }
+
+THEMES.vrindavan = { label: 'વૃંદાવન (સોનેરી)', title: 'Kumar One', body: 'Rasa', particles: 'petals', text: 'lines', parts: true, get pages() { return vrindavanPages() } }
 
 // પોતાના photo થી બનાવેલી થીમ
 export function registerTheme(t) {

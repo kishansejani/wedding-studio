@@ -66,7 +66,7 @@ export default function ThemeStudio({ p, update, page, onClose, onUpload }) {
           {theme.parts && <div className="group">
             <b>રાજમહેલ ના ભાગ (પોતાના PNG મૂકો)</b>
             <p className="hint">પારદર્શક PNG મૂકશો તો દોરેલા ભાગ ની જગ્યાએ આવશે અને એ જ animation થશે. ફક્ત પોતાના કે વાપરવાની છૂટ વાળા ચિત્ર વાપરો.</p>
-            {[['couple', 'વર-કન્યા નો photo'], ['sky', 'પાછળ નું આકાશ'], ['top', 'ઉપર ની કમાન'], ['bottom', 'નીચે નો મહેલ'], ['left', 'ડાબી બાજુ નું ઝાડ'], ['right', 'જમણી બાજુ નું ઝાડ']].map(([slot, label]) => {
+            {[['couple', 'વર-કન્યા / રાધા-કૃષ્ણ નું ચિત્ર'], ['sky', 'પાછળ નું આકાશ'], ['top', 'ઉપર ની કમાન'], ['bottom', 'નીચે નો મહેલ'], ['left', 'ડાબી બાજુ નું ઝાડ'], ['right', 'જમણી બાજુ નું ઝાડ']].map(([slot, label]) => {
               const put = id => style(slot === 'couple' ? { couple: id } : { parts: { ...st.parts, [slot]: id } })
               const has = slot === 'couple' ? st.couple : st.parts?.[slot]
               return (
