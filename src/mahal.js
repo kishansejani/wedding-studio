@@ -1,9 +1,9 @@
 // "રાજમહેલ" થીમ: આકાશ, કમાન, તાડ અને મહેલ અલગ layer, એટલે video માં એક પછી એક ગોઠવાય
-const svg = body => 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" width="1080" height="1920" viewBox="0 0 1080 1920">${body}</svg>`)
-const range = n => Array.from({ length: n }, (_, i) => i)
-const rand = i => { const v = Math.sin(i * 39.7 + 4.3) * 43758.5; return v - Math.floor(v) }
-const n = v => Math.round(v * 10) / 10
-const at = (x, y, s, rot, inner) => `<g transform="translate(${n(x)} ${n(y)}) rotate(${n(rot)}) scale(${n(s)})">${inner}</g>`
+export const svg = body => 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" width="1080" height="1920" viewBox="0 0 1080 1920">${body}</svg>`)
+export const range = n => Array.from({ length: n }, (_, i) => i)
+export const rand = i => { const v = Math.sin(i * 39.7 + 4.3) * 43758.5; return v - Math.floor(v) }
+export const n = v => Math.round(v * 10) / 10
+export const at = (x, y, s, rot, inner) => `<g transform="translate(${n(x)} ${n(y)}) rotate(${n(rot)}) scale(${n(s)})">${inner}</g>`
 
 const SKIES = [
   ['#8fbbe6', '#dcebf7', '#ffd9b0'],
@@ -19,7 +19,7 @@ function sky(i) {
 }
 
 // બોગનવેલ નો ગુચ્છો
-function bloom(x, y, r, seed) {
+export function bloom(x, y, r, seed) {
   const leaves = range(9).map(k => at(x + (rand(seed + k) - .5) * r * 2.4, y + (rand(seed + k + 9) - .5) * r * 1.8, r / 60, rand(seed + k + 4) * 360, `<path d="M0 0C14-20 40-20 58 0C40 20 14 20 0 0Z" fill="${k % 2 ? '#3f7d4a' : '#5b9a55'}"/>`)).join('')
   const flowers = range(14).map(k => at(x + (rand(seed + k + 20) - .5) * r * 2, y + (rand(seed + k + 40) - .5) * r * 1.5, .55 + rand(seed + k) * .6, rand(k + seed) * 90,
     [0, 120, 240].map(a => `<path transform="rotate(${a})" d="M0 0C-17-7-17-30 0-30C17-30 17-7 0 0Z" fill="${['#d6337c', '#e75a97', '#b8266a', '#f08ab5'][(k + seed) % 4]}"/>`).join('') + '<circle r="4" fill="#ffe28a"/>')).join('')
@@ -49,7 +49,7 @@ function palm(x, base, height, lean, seed) {
 const left = () => svg(palm(12, 1800, 470, 24, 3) + palm(70, 1800, 290, -18, 11))
 const right = () => svg(`<g transform="translate(1080 0) scale(-1 1)">${palm(12, 1800, 440, 26, 19) + palm(76, 1800, 270, -16, 27)}</g>`)
 
-const dome = (x, y, w, fill = '#e9b766') => `<path d="M${x - w / 2} ${y}C${x - w * .62} ${y - w * .62} ${x - w * .1} ${y - w * .66} ${x} ${y - w * .86}C${x + w * .1} ${y - w * .66} ${x + w * .62} ${y - w * .62} ${x + w / 2} ${y}Z" fill="${fill}"/><path d="M${x} ${y - w * .84}v${-w * .22}" stroke="#a5773f" stroke-width="4"/><circle cx="${x}" cy="${n(y - w * 1.08)}" r="${n(w * .05)}" fill="#c99a57"/><rect x="${x - w * .56}" y="${y}" width="${w * 1.12}" height="9" fill="#a5773f"/>`
+export const dome = (x, y, w, fill = '#e9b766') => `<path d="M${x - w / 2} ${y}C${x - w * .62} ${y - w * .62} ${x - w * .1} ${y - w * .66} ${x} ${y - w * .86}C${x + w * .1} ${y - w * .66} ${x + w * .62} ${y - w * .62} ${x + w / 2} ${y}Z" fill="${fill}"/><path d="M${x} ${y - w * .84}v${-w * .22}" stroke="#a5773f" stroke-width="4"/><circle cx="${x}" cy="${n(y - w * 1.08)}" r="${n(w * .05)}" fill="#c99a57"/><rect x="${x - w * .56}" y="${y}" width="${w * 1.12}" height="9" fill="#a5773f"/>`
 const window_ = (x, y, w, h) => `<path d="M${x} ${y + h}V${y + w / 2}Q${x} ${y} ${x + w / 2} ${y - 6}Q${x + w} ${y} ${x + w} ${y + w / 2}V${y + h}Z" fill="#8a4f24"/><path d="M${x + 4} ${y + h - 3}V${y + w / 2 + 2}Q${x + 5} ${y + 6} ${x + w / 2} ${y + 1}Q${x + w - 5} ${y + 6} ${x + w - 4} ${y + w / 2 + 2}V${y + h - 3}Z" fill="#ffd57a"/>`
 
 function block(x, y, w, h, cols, rows) {
@@ -58,7 +58,7 @@ function block(x, y, w, h, cols, rows) {
     range(rows).map(r => range(cols).map(c => window_(n(x + c * cell + cell * .22), y + 24 + r * (h - 20) / rows, n(cell * .56), n((h - 20) / rows - 26))).join('') + `<rect x="${x}" y="${n(y + 8 + (r + 1) * (h - 20) / rows)}" width="${w}" height="7" fill="#b9854a"/>`).join('')
 }
 
-const peacock = (x, y, flip) => at(x, y, 1, 0, `<g transform="scale(${flip} 1)"><path d="M0 0C-70 10-130 50-150 96C-90 92-30 60 10 20Z" fill="#14806e"/>${range(7).map(k => `<circle cx="${-120 + k * 18}" cy="${82 - k * 11}" r="9" fill="#e6b84e"/><circle cx="${-120 + k * 18}" cy="${82 - k * 11}" r="4" fill="#1b3f8f"/>`).join('')}<path d="M-6 24C-16-6 10-26 32-16C44-30 30-62 44-78C58-90 74-72 62-62C52-52 56-30 56-8C56 18 30 38-6 24Z" fill="#1c55a8"/><circle cx="54" cy="-72" r="3" fill="#fff"/><path d="M64-70l18 4l-18 6Z" fill="#e6b84e"/><path d="M46-86l-6-20M52-88v-22M58-86l8-19" stroke="#1c55a8" stroke-width="3"/><circle cx="40" cy="-108" r="4" fill="#14806e"/><circle cx="52" cy="-112" r="4" fill="#14806e"/><circle cx="66" cy="-107" r="4" fill="#14806e"/><path d="M14 32v26M32 28v30" stroke="#a5773f" stroke-width="5"/></g>`)
+export const peacock = (x, y, flip) => at(x, y, 1, 0, `<g transform="scale(${flip} 1)"><path d="M0 0C-70 10-130 50-150 96C-90 92-30 60 10 20Z" fill="#14806e"/>${range(7).map(k => `<circle cx="${-120 + k * 18}" cy="${82 - k * 11}" r="9" fill="#e6b84e"/><circle cx="${-120 + k * 18}" cy="${82 - k * 11}" r="4" fill="#1b3f8f"/>`).join('')}<path d="M-6 24C-16-6 10-26 32-16C44-30 30-62 44-78C58-90 74-72 62-62C52-52 56-30 56-8C56 18 30 38-6 24Z" fill="#1c55a8"/><circle cx="54" cy="-72" r="3" fill="#fff"/><path d="M64-70l18 4l-18 6Z" fill="#e6b84e"/><path d="M46-86l-6-20M52-88v-22M58-86l8-19" stroke="#1c55a8" stroke-width="3"/><circle cx="40" cy="-108" r="4" fill="#14806e"/><circle cx="52" cy="-112" r="4" fill="#14806e"/><circle cx="66" cy="-107" r="4" fill="#14806e"/><path d="M14 32v26M32 28v30" stroke="#a5773f" stroke-width="5"/></g>`)
 
 function bottom() {
   const palace = block(110, 1560, 190, 190, 3, 2) + block(780, 1560, 190, 190, 3, 2) + block(290, 1520, 500, 230, 7, 2) + block(430, 1430, 220, 92, 5, 1) +

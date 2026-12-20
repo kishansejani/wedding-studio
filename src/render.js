@@ -323,7 +323,7 @@ export async function preparePage(project, page, guest) {
   })
   if (v.parts && !custom.bg && ['cover', 'aangan'].includes(page.kind)) {
     if (v.couple) { const it = await coupleItem(v.couple); if (it) items.push(it) }
-    else if (page.kind === 'cover') items.push(monogram(project, v))
+    else if (page.kind === 'cover' && !v.noMonogram) items.push(monogram(project, v))
   }
   for (const e of custom.extra || []) {
     const it = await extraItem(e, v, project.fonts)
@@ -352,7 +352,7 @@ export function drawStatic(ctx, prepared) {
 
 // ---------------- animation ----------------
 export const TRANSITIONS = [['mix', 'બધા વારાફરતી (cinematic)'], ['doors', '3D દરવાજા'], ['cube', '3D ઘન'], ['turn', '3D પાનું'], ['dive', 'અંદર પ્રવેશ'], ['iris', 'ગોળ ખુલે'], ['curtain', 'પડદો'], ['wipe', 'ત્રાંસું'], ['fade', 'ધીમે']]
-export const TEXT_FX = [['depth', '3D (દૂર થી નજીક)'], ['flip', '3D પલટી'], ['rise', 'નીચે થી ઉપર'], ['write', 'લખાતું હોય તેમ'], ['fade', 'ધીમે'], ['pop', 'નાના થી મોટા']]
+export const TEXT_FX = [['lines', 'એક એક લીટી'], ['depth', '3D (દૂર થી નજીક)'], ['flip', '3D પલટી'], ['rise', 'નીચે થી ઉપર'], ['write', 'લખાતું હોય તેમ'], ['fade', 'ધીમે'], ['pop', 'નાના થી મોટા']]
 export const PARTICLES = [['petals', 'ગુલાબ પાંખડી'], ['marigold', 'ગલગોટા'], ['feathers', 'મોરપીંછ'], ['sparkle', 'ચમક'], ['none', 'કંઈ નહીં']]
 export const FADE = 1.2
 export const INTRO = 2.6
@@ -418,7 +418,14 @@ function pageFrame(ctx, p, t, anim, out = 0) {
     if (k <= 0) return
     const cx = it.x + it.w / 2, cy = it.y + it.h / 2
     ctx.save()
-    if (anim.text === 'write') {
+    if (anim.text === 'lines') {
+      // ઉપર થી નીચે, લીટી પછી લીટી
+      const q = Math.min(1, Math.max(0, (t - start) / Math.max(.7, it.h / 190)))
+      ctx.globalAlpha = 1 - Math.min(1, out * 1.6)
+      ctx.beginPath()
+      ctx.rect(it.x - 40, it.y - 30, it.w + 80, (it.h + 60) * q)
+      ctx.clip()
+    } else if (anim.text === 'write') {
       ctx.beginPath()
       ctx.rect(it.x - 30, it.y - 30, (it.w + 60) * k, it.h + 60)
       ctx.clip()

@@ -198,6 +198,7 @@ export default function Editor() {
       d.themeId = id
       d.fonts = { title: THEMES[id].title, body: THEMES[id].body }
       d.anim.particles = THEMES[id].particles
+      d.anim.text = THEMES[id].text || 'depth'
       d.style = {}
       d.pages.forEach(x => delete x.variant)
       // નવી theme માં લખાણ ની ખસેડેલી જગ્યા અને રંગ બંધ ન બેસે

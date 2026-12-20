@@ -1,6 +1,7 @@
 // કંકોત્રી ની વિગત, થીમ અને પેજ ની રચના
 import { ART_THEMES, artPages } from './art'
 import { mahalPages } from './mahal'
+import { pastelPages } from './pastel'
 
 export const FONTS = ['Noto Serif Gujarati', 'Rasa', 'Farsan', 'Kumar One', 'Shrikhand', 'Baloo Bhai 2', 'Anek Gujarati', 'Hind Vadodara']
 
@@ -88,6 +89,8 @@ export const THEMES = {
 for (const [id, t] of Object.entries(ART_THEMES)) THEMES[id] = { ...t, art: true, get pages() { return artPages(id) } }
 
 THEMES.mahal = { label: 'રાજમહેલ (layer animation)', title: 'Shrikhand', body: 'Noto Serif Gujarati', particles: 'petals', parts: true, get pages() { return mahalPages() } }
+
+THEMES.moti = { label: 'મોતી મહેલ (દરેક પેજ નવું દૃશ્ય)', title: 'Kumar One', body: 'Rasa', particles: 'petals', text: 'lines', parts: true, get pages() { return pastelPages() } }
 
 // પોતાના photo થી બનાવેલી થીમ
 export function registerTheme(t) {
